@@ -6,6 +6,7 @@ import {
   ArrowDownLeft,
   ArrowUpLeft,
   Bell,
+  Building2,
   CalendarDays,
   CheckCheck,
   ChevronDown,
@@ -24,8 +25,9 @@ import {
   Search,
   Settings2,
   ShieldCheck,
-  Sparkles,
   Users,
+  UserRoundPlus,
+  UserRound,
   X,
 } from "lucide-react";
 import {
@@ -55,8 +57,9 @@ import type {
   ActivityReviewEntry,
 } from "@/lib/types";
 import { activitySchema } from "@/lib/validation";
+import OperationsWorkspace from "@/components/operations-workspace";
 
-type View = "overview" | "activities" | "teams" | "calendar" | "reports";
+type View = "overview" | "activities" | "teams" | "calendar" | "reports" | "profile" | "members" | "bookings" | "permits";
 type Locale = "ar" | "en";
 type Category = { id: string; name_ar: string; name_en: string };
 type Team = {
@@ -66,6 +69,7 @@ type Team = {
   is_active: boolean;
   leader_id: string | null;
 };
+type TeamLeaderChoice = Pick<Profile, "id" | "full_name" | "email" | "is_active">;
 type Notice = { kind: "success" | "error"; text: string } | null;
 type Notification = {
   id: string;
@@ -107,6 +111,10 @@ const copy = {
     overview: "نظرة عامة",
     activities: "الأنشطة",
     teams: "الفرق الطلابية",
+    profile: "الملف الشخصي",
+    members: "أعضاء الفريق",
+    bookings: "حجز القاعات",
+    permits: "التصاريح",
     calendar: "التقويم",
     reports: "التقارير",
     greeting: "مرحباً بك",
@@ -139,11 +147,27 @@ const copy = {
     setupText: "أضف مفاتيح Supabase في ملف .env.local لتفعيل تسجيل الدخول والبيانات الحية.",
     configRequired: "يلزم إعداد Supabase",
     loginTitle: "تسجيل الدخول إلى المنصة",
+    signUpTitle: "إنشاء حساب قائد فريق",
+    signUpDescription: "قدّم طلب حساب جديد لمتابعة أنشطة فريقك.",
+    signUp: "إنشاء الحساب",
+    createAccount: "ليس لديك حساب؟ إنشاء حساب قائد فريق",
+    backToSignIn: "لديك حساب بالفعل؟ تسجيل الدخول",
+    fullName: "الاسم بالكامل",
     email: "البريد الإلكتروني",
+    phoneOptional: "رقم الهاتف (اختياري)",
     password: "كلمة المرور",
+    confirmPassword: "تأكيد كلمة المرور",
+    passwordLength: "يجب أن تتكون كلمة المرور من 8 أحرف على الأقل.",
+    passwordMismatch: "كلمتا المرور غير متطابقتين.",
+    fullNameRequired: "اكتب اسمك بالكامل.",
+    signUpFailed: "تعذّر إنشاء الحساب. راجع البيانات وحاول مرة أخرى.",
+    signUpPending: "تم استلام طلبك. تحقق من بريدك لتأكيد الحساب، وستفعّل الإدارة حسابك بعد ربطه بفريق.",
+    signUpSecurityNote: "يُنشأ الحساب كقائد فريق فقط. لا يمكن اختيار دور إداري، ويلزم اعتماد الإدارة وربط الحساب بفريق.",
     signIn: "تسجيل الدخول",
     resetPassword: "نسيت كلمة المرور؟",
     signOut: "تسجيل الخروج",
+    pendingApprovalTitle: "حسابك بانتظار اعتماد الإدارة",
+    pendingApprovalDescription: "سيصبح بإمكانك استخدام المنصة بعد تأكيد بريدك وربط حسابك بفريق من إدارة الكلية.",
     loading: "جارٍ تحميل البيانات...",
     requestFailed: "تعذّر تحميل البيانات. تحقق من اتصال Supabase وسياسات RLS.",
     addActivity: "تسجيل نشاط جديد",
@@ -182,6 +206,10 @@ const copy = {
     overview: "Overview",
     activities: "Activities",
     teams: "Student teams",
+    profile: "My profile",
+    members: "Team members",
+    bookings: "Room bookings",
+    permits: "Permits",
     calendar: "Calendar",
     reports: "Reports",
     greeting: "Welcome",
@@ -214,11 +242,27 @@ const copy = {
     setupText: "Add your Supabase keys to .env.local to enable sign-in and live data.",
     configRequired: "Supabase setup required",
     loginTitle: "Sign in to your workspace",
+    signUpTitle: "Create a team leader account",
+    signUpDescription: "Request an account to manage your team's activities.",
+    signUp: "Create account",
+    createAccount: "New here? Request a team leader account",
+    backToSignIn: "Already have an account? Sign in",
+    fullName: "Full name",
     email: "Email address",
+    phoneOptional: "Phone number (optional)",
     password: "Password",
+    confirmPassword: "Confirm password",
+    passwordLength: "Password must be at least 8 characters.",
+    passwordMismatch: "Passwords do not match.",
+    fullNameRequired: "Enter your full name.",
+    signUpFailed: "Could not create the account. Check your details and try again.",
+    signUpPending: "Your request was received. Confirm your email; the administration will activate your account after assigning it to a team.",
+    signUpSecurityNote: "Sign-up creates a team leader only. Administrative roles cannot be selected, and faculty approval and team assignment are required.",
     signIn: "Sign in",
     resetPassword: "Forgot password?",
     signOut: "Sign out",
+    pendingApprovalTitle: "Your account is awaiting faculty approval",
+    pendingApprovalDescription: "You can use the platform after confirming your email and having the faculty administration assign your account to a team.",
     loading: "Loading data...",
     requestFailed: "Could not load data. Check your Supabase connection and RLS policies.",
     addActivity: "Submit a new activity",
@@ -268,6 +312,10 @@ const viewIcons = {
   overview: LayoutDashboard,
   activities: ClipboardList,
   teams: Users,
+  profile: UserRound,
+  members: Users,
+  bookings: Building2,
+  permits: ShieldCheck,
   calendar: CalendarDays,
   reports: FileBarChart,
 } satisfies Record<View, typeof LayoutDashboard>;
@@ -293,6 +341,10 @@ const initialForm: ActivityFormValues = {
 
 function isAdmin(role?: UserRole) {
   return role === "admin" || role === "super_admin";
+}
+
+function isOperationsSection(view: View): view is "profile" | "members" | "bookings" | "permits" | "reports" {
+  return ["profile", "members", "bookings", "permits", "reports"].includes(view);
 }
 
 function formatNumber(value: number, locale: Locale) {
@@ -357,8 +409,12 @@ function LoginScreen({
   setLocale: (locale: Locale) => void;
 }) {
   const t = copy[locale];
+  const [mode, setMode] = useState<"sign-in" | "sign-up">("sign-in");
+  const [fullName, setFullName] = useState("");
+  const [phone, setPhone] = useState("");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
+  const [confirmPassword, setConfirmPassword] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const [message, setMessage] = useState("");
@@ -368,8 +424,49 @@ function LoginScreen({
     setBusy(true);
     setError("");
     setMessage("");
-    const { error: authError } = await supabase.auth.signInWithPassword({ email, password });
+    const { error: authError } = await supabase.auth.signInWithPassword({ email: email.trim().toLowerCase(), password });
     if (authError) setError(authError.message);
+    setBusy(false);
+  }
+
+  async function signUp(event: React.FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    setError("");
+    setMessage("");
+
+    if (fullName.trim().length < 2) {
+      setError(t.fullNameRequired);
+      return;
+    }
+    if (password.length < 8) {
+      setError(t.passwordLength);
+      return;
+    }
+    if (password !== confirmPassword) {
+      setError(t.passwordMismatch);
+      return;
+    }
+
+    setBusy(true);
+    const { error: authError } = await supabase.auth.signUp({
+      email: email.trim().toLowerCase(),
+      password,
+      options: {
+        data: {
+          full_name: fullName.trim(),
+          phone: phone.trim(),
+        },
+      },
+    });
+
+    if (authError) {
+      setError(t.signUpFailed);
+    } else {
+      setMode("sign-in");
+      setPassword("");
+      setConfirmPassword("");
+      setMessage(t.signUpPending);
+    }
     setBusy(false);
   }
 
@@ -380,7 +477,7 @@ function LoginScreen({
     }
     setBusy(true);
     setError("");
-    const { error: resetError } = await supabase.auth.resetPasswordForEmail(email);
+    const { error: resetError } = await supabase.auth.resetPasswordForEmail(email.trim().toLowerCase());
     if (resetError) setError(resetError.message);
     else setMessage(locale === "ar" ? "إذا كان البريد مسجلاً، ستصلك رسالة لإعادة تعيين كلمة المرور." : "If the email is registered, a reset link will be sent.");
     setBusy(false);
@@ -395,16 +492,41 @@ function LoginScreen({
       <section className="auth-card">
         <div className="auth-seal-wrap"><Image src="/images/faculty-logo.jpg" alt="" width={100} height={100} /></div>
         <span className="eyebrow">{locale === "ar" ? "جامعة المنصورة · كلية الهندسة" : "Mansoura University · Faculty of Engineering"}</span>
-        <h1>{t.loginTitle}</h1>
-        <p>{locale === "ar" ? "سجّل الدخول بحسابك المؤسسي لمتابعة أنشطة فريقك." : "Sign in with your faculty account to manage student activities."}</p>
-        <form className="auth-form" onSubmit={signIn}>
-          <label>{t.email}<input type="email" autoComplete="email" required value={email} onChange={(event) => setEmail(event.target.value)} placeholder="name@mans.edu.eg" /></label>
-          <label>{t.password}<input type="password" autoComplete="current-password" required value={password} onChange={(event) => setPassword(event.target.value)} /></label>
-          {error && <p className="inline-message error-message">{error}</p>}
-          {message && <p className="inline-message success-message">{message}</p>}
-          <button className="button button-primary auth-submit" disabled={busy}>{busy ? t.loading : t.signIn}<ArrowDownLeft size={17} /></button>
+        <h1>{mode === "sign-in" ? t.loginTitle : t.signUpTitle}</h1>
+        <p>{mode === "sign-in"
+          ? (locale === "ar" ? "سجّل الدخول بحسابك المؤسسي لمتابعة أنشطة فريقك." : "Sign in with your faculty account to manage student activities.")
+          : t.signUpDescription}</p>
+        <form className="auth-form" onSubmit={mode === "sign-in" ? signIn : signUp}>
+          {mode === "sign-up" && <>
+            <label>{t.fullName}<input type="text" autoComplete="name" required minLength={2} maxLength={120} value={fullName} onChange={(event) => setFullName(event.target.value)} /></label>
+            <label>{t.phoneOptional}<input type="tel" autoComplete="tel" maxLength={32} value={phone} onChange={(event) => setPhone(event.target.value)} /></label>
+          </>}
+          <label>{t.email}<input type="email" autoComplete="email" required maxLength={254} value={email} onChange={(event) => setEmail(event.target.value)} placeholder="name@mans.edu.eg" /></label>
+          <label>{t.password}<input type="password" autoComplete={mode === "sign-in" ? "current-password" : "new-password"} required minLength={mode === "sign-up" ? 8 : undefined} value={password} onChange={(event) => setPassword(event.target.value)} /></label>
+          {mode === "sign-up" && <label>{t.confirmPassword}<input type="password" autoComplete="new-password" required minLength={8} value={confirmPassword} onChange={(event) => setConfirmPassword(event.target.value)} /></label>}
+          {mode === "sign-up" && <p className="auth-signup-note">{t.signUpSecurityNote}</p>}
+          {error && <p className="inline-message error-message" role="alert">{error}</p>}
+          {message && <p className="inline-message success-message" role="status">{message}</p>}
+          <button className="button button-primary auth-submit" disabled={busy}>
+            {busy ? t.loading : mode === "sign-in" ? t.signIn : t.signUp}
+            {mode === "sign-in" ? <ArrowDownLeft size={17} /> : <UserRoundPlus size={17} />}
+          </button>
         </form>
-        <button className="text-button reset-link" onClick={resetPassword} disabled={busy}>{t.resetPassword}</button>
+        {mode === "sign-in" && <button className="text-button reset-link" onClick={resetPassword} disabled={busy}>{t.resetPassword}</button>}
+        <button
+          className="text-button auth-mode-toggle"
+          type="button"
+          disabled={busy}
+          onClick={() => {
+            setMode((current) => current === "sign-in" ? "sign-up" : "sign-in");
+            setError("");
+            setMessage("");
+            setPassword("");
+            setConfirmPassword("");
+          }}
+        >
+          {mode === "sign-in" ? t.createAccount : t.backToSignIn}
+        </button>
         <div className="auth-security"><ShieldCheck size={16} /><span>{locale === "ar" ? "تُدار الصلاحيات بأمان عبر Supabase وقواعد الوصول." : "Access is secured by Supabase authentication and database policies."}</span></div>
       </section>
       <div className="auth-footer">{locale === "ar" ? "كلية الهندسة — جامعة المنصورة" : "Faculty of Engineering — Mansoura University"}</div>
@@ -699,6 +821,7 @@ export default function StudentTeamsDashboard() {
   const [profile, setProfile] = useState<Profile | null>(null);
   const [activities, setActivities] = useState<Activity[]>([]);
   const [teams, setTeams] = useState<Team[]>([]);
+  const [teamLeaders, setTeamLeaders] = useState<TeamLeaderChoice[]>([]);
   const [categories, setCategories] = useState<Category[]>([]);
   const [notifications, setNotifications] = useState<Notification[]>([]);
   const [view, setView] = useState<View>("overview");
@@ -749,20 +872,22 @@ export default function StudentTeamsDashboard() {
     if (!supabase || !session) return;
     setLoading(true);
     setPageError("");
-    const [profileResult, activitiesResult, teamsResult, categoriesResult, notificationsResult] = await Promise.all([
-      supabase.from("profiles").select("id,full_name,role,is_active").eq("id", session.user.id).single(),
+    const [profileResult, activitiesResult, teamsResult, categoriesResult, notificationsResult, teamLeadersResult] = await Promise.all([
+      supabase.from("profiles").select("id,full_name,email,phone,role,is_active").eq("id", session.user.id).single(),
       supabase.from("activities").select("*,activity_categories(name_ar,name_en),teams(name_ar,name_en)").order("activity_date", { ascending: false }),
       supabase.from("teams").select("id,name_ar,name_en,is_active,leader_id").order("name_ar"),
       supabase.from("activity_categories").select("id,name_ar,name_en").eq("is_active", true).order("name_ar"),
       supabase.from("notifications").select("id,title,message,is_read,created_at").eq("user_id", session.user.id).order("created_at", { ascending: false }).limit(20),
+      supabase.from("profiles").select("id,full_name,email,is_active").eq("role", "team_leader").order("full_name"),
     ]);
 
-    const firstError = profileResult.error ?? activitiesResult.error ?? teamsResult.error ?? categoriesResult.error ?? notificationsResult.error;
+    const firstError = profileResult.error ?? activitiesResult.error ?? teamsResult.error ?? categoriesResult.error ?? notificationsResult.error ?? teamLeadersResult.error;
     if (firstError) setPageError(firstError.message);
     else {
       setProfile(profileResult.data);
       setActivities(activitiesResult.data ?? []);
       setTeams(teamsResult.data ?? []);
+      setTeamLeaders(teamLeadersResult.data ?? []);
       setCategories(categoriesResult.data ?? []);
       setNotifications(notificationsResult.data ?? []);
     }
@@ -842,11 +967,17 @@ export default function StudentTeamsDashboard() {
     color: palette[index],
   })), [activities, locale]);
 
-  const navItems: View[] = isLeader ? ["overview", "activities", "calendar"] : ["overview", "activities", "teams", "calendar", "reports"];
+  const navItems: View[] = isLeader
+    ? ["overview", "activities", "members", "bookings", "permits", "reports", "calendar", "profile"]
+    : ["overview", "activities", "teams", "members", "bookings", "permits", "reports", "calendar", "profile"];
   const viewLabel: Record<View, string> = {
     overview: t.overview,
     activities: t.activities,
     teams: t.teams,
+    profile: t.profile,
+    members: t.members,
+    bookings: t.bookings,
+    permits: t.permits,
     calendar: t.calendar,
     reports: t.reports,
   };
@@ -856,6 +987,20 @@ export default function StudentTeamsDashboard() {
     if (!supabase) return;
     const { error } = await supabase.auth.signOut();
     if (error) setNotice({ kind: "error", text: error.message });
+  }
+
+  async function assignTeamLeader(teamId: string, leaderId: string) {
+    if (!supabase || !profile || !isAdmin(profile.role)) return;
+    const { error } = await supabase.rpc("assign_team_leader", {
+      target_team_id: teamId,
+      target_profile_id: leaderId || null,
+    });
+    if (error) {
+      setNotice({ kind: "error", text: error.message });
+      return;
+    }
+    setNotice({ kind: "success", text: locale === "ar" ? "تم ربط قائد الفريق وتفعيل حسابه." : "Team leader assigned and account activated." });
+    await loadWorkspace();
   }
 
   async function changeStatus(activity: Activity, status: ActivityStatus, comment?: string): Promise<boolean> {
@@ -919,7 +1064,7 @@ export default function StudentTeamsDashboard() {
   if (supabase && !session) return <LoginScreen supabase={supabase} locale={locale} setLocale={setLocale} />;
 
   if (profile && !profile.is_active) {
-    return <main className="inactive-screen" dir={locale === "ar" ? "rtl" : "ltr"}><BrandLockup /><ShieldCheck size={42} /><h1>{t.unauthorizedProfile}</h1><button className="button button-primary" onClick={signOut}>{t.signOut}</button></main>;
+    return <main className="inactive-screen" dir={locale === "ar" ? "rtl" : "ltr"}><BrandLockup /><ShieldCheck size={42} /><h1>{t.pendingApprovalTitle}</h1><p>{t.pendingApprovalDescription}</p><button className="button button-primary" onClick={signOut}>{t.signOut}</button></main>;
   }
 
   if (supabase && session && !profile && !loading && !pageError) {
@@ -970,7 +1115,7 @@ export default function StudentTeamsDashboard() {
           {notice && <div className={`notice-banner ${notice.kind === "error" ? "error-message" : "success-message"}`}><span>{notice.text}</span><button className="icon-button" onClick={() => setNotice(null)} aria-label={t.cancel}><X size={16} /></button></div>}
 
           <div className="page-heading">
-            <div><div className="eyebrow">{locale === "ar" ? "كلية الهندسة — جامعة المنصورة" : "Faculty of Engineering — Mansoura University"}</div><h1>{view === "overview" && profile ? `${t.greeting}، ${profile.full_name.split(" ")[0]}` : pageTitle}</h1><p>{view === "overview" ? t.overviewText : view === "teams" ? t.teamsDescription : view === "calendar" ? t.calendarDescription : view === "reports" ? t.reportsDescription : locale === "ar" ? "تابع النشاطات وراجع حالتها وسجل إنجازات الفرق." : "Track activity submissions, review status, and team achievements."}</p></div>
+            <div><div className="eyebrow">{locale === "ar" ? "كلية الهندسة — جامعة المنصورة" : "Faculty of Engineering — Mansoura University"}</div><h1>{view === "overview" && profile ? `${t.greeting}، ${profile.full_name.split(" ")[0]}` : pageTitle}</h1><p>{view === "overview" ? t.overviewText : view === "teams" ? t.teamsDescription : view === "calendar" ? t.calendarDescription : view === "reports" ? locale === "ar" ? "سلّم التقارير الشهرية وتابع حالة مراجعتها." : "Submit monthly reports and follow their review status." : view === "profile" ? locale === "ar" ? "راجع بيانات الحساب والفريق المرتبط به." : "Review your account and assigned team." : view === "members" ? locale === "ar" ? "إدارة بيانات أعضاء الفريق." : "Manage your team member records." : view === "bookings" ? locale === "ar" ? "قدّم طلبات حجز القاعات وتابعها." : "Request rooms and track booking decisions." : view === "permits" ? locale === "ar" ? "تابع طلبات التصاريح وملاحظات الإدارة." : "Track permit requests and administration notes." : locale === "ar" ? "تابع النشاطات وراجع حالتها وسجل إنجازات الفرق." : "Track activity submissions, review status, and team achievements."}</p></div>
             <div className="heading-actions"><span className="updated-note"><span className={`online-indicator ${isPreview ? "indicator-muted" : ""}`} />{isPreview ? t.configRequired : loading ? t.loading : locale === "ar" ? "بيانات مباشرة" : "Live data"}</span>{(isLeader || isPreview) && <button className="button button-primary" onClick={() => { if (!leaderTeamId) { setNotice({ kind: "error", text: locale === "ar" ? "لا يوجد فريق مرتبط بهذا الحساب." : "No team is assigned to this account." }); return; } setShowForm(true); }} disabled={isPreview || !leaderTeamId}><Plus size={18} />{t.newActivity}</button>}</div>
           </div>
 
@@ -1021,11 +1166,76 @@ export default function StudentTeamsDashboard() {
 
           {view === "activities" && <section className="panel table-panel"><div className="panel-heading table-page-heading"><div><h2>{t.activities}</h2><p>{locale === "ar" ? `${formatNumber(visibleActivities.length, locale)} نتيجة` : `${formatNumber(visibleActivities.length, locale)} results`}</p></div><div className="table-controls"><label className="table-search"><Search size={15} /><input value={search} onChange={(event) => setSearch(event.target.value)} placeholder={t.search} /></label><label className="filter-control"><Filter size={15} /><select value={statusFilter} onChange={(event) => setStatusFilter(event.target.value)}><option value="">{t.filter}</option>{statuses.map((status) => <option key={status} value={status}>{statusNames[status][locale]}</option>)}</select></label></div></div><ActivityTable activities={visibleActivities} locale={locale} role={userRole} onStatusChange={changeStatus} onEdit={(activity) => { setEditingActivity(activity); setShowForm(true); }} onSelect={setSelectedActivity} emptyHint={t.emptyHint} emptyTitle={t.empty} /></section>}
 
-          {view === "teams" && <section className="panel table-panel"><div className="panel-heading table-page-heading"><div><h2>{t.teams}</h2><p>{t.teamsDescription}</p></div></div>{teams.length === 0 ? <EmptyState title={t.noTeams} hint={t.emptyHint} /> : <div className="table-scroll"><table className="data-table"><thead><tr><th>{t.team}</th><th>{locale === "ar" ? "قائد الفريق" : "Team leader"}</th><th>{locale === "ar" ? "الحالة" : "Account status"}</th><th>{t.submitted}</th><th>{t.approved}</th></tr></thead><tbody>{teams.map((team) => {const teamActivities = activities.filter((activity) => activity.team_id === team.id); return <tr key={team.id}><td><div className="team-cell"><span className="team-monogram">{(locale === "ar" ? team.name_ar : team.name_en).charAt(0)}</span><strong>{locale === "ar" ? team.name_ar : team.name_en}</strong></div></td><td>{team.leader_id ? (locale === "ar" ? "قائد مسجل" : "Leader assigned") : (locale === "ar" ? "غير معيّن" : "Unassigned")}</td><td><span className={`status-badge ${team.is_active ? "status-approved" : "status-rejected"}`}><span className="status-dot" />{team.is_active ? (locale === "ar" ? "نشط" : "Active") : (locale === "ar" ? "متوقف" : "Inactive")}</span></td><td>{formatNumber(teamActivities.length, locale)}</td><td>{formatNumber(teamActivities.filter((activity) => activity.status === "approved").length, locale)}</td></tr>;})}</tbody></table></div>}</section>}
+          {view === "teams" && (
+            <section className="panel table-panel">
+              <div className="panel-heading table-page-heading">
+                <div><h2>{t.teams}</h2><p>{locale === "ar" ? "اربط كل فريق بقائد معتمد. يؤدي الربط إلى تفعيل حساب القائد." : "Assign an approved leader to each team. Assignment activates the leader's account."}</p></div>
+              </div>
+              {teamLeaders.some((leader) => !leader.is_active && !teams.some((team) => team.leader_id === leader.id)) && (
+                <div className="pending-leader-list">
+                  <strong>{locale === "ar" ? "طلبات قادة الفرق بانتظار الربط" : "Team leader requests awaiting assignment"}</strong>
+                  <div>{teamLeaders.filter((leader) => !leader.is_active && !teams.some((team) => team.leader_id === leader.id)).map((leader) => (
+                    <span key={leader.id}>{leader.full_name || leader.email} · {leader.email}</span>
+                  ))}</div>
+                </div>
+              )}
+              {teams.length === 0 ? <EmptyState title={t.noTeams} hint={t.emptyHint} /> : (
+                <div className="table-scroll"><table className="data-table">
+                  <thead><tr>
+                    <th>{t.team}</th>
+                    <th>{locale === "ar" ? "قائد الفريق والحساب" : "Team leader account"}</th>
+                    <th>{locale === "ar" ? "حالة الفريق" : "Team status"}</th>
+                    <th>{t.submitted}</th>
+                    <th>{t.approved}</th>
+                  </tr></thead>
+                  <tbody>{teams.map((team) => {
+                    const teamActivities = activities.filter((activity) => activity.team_id === team.id);
+                    const assignedLeader = teamLeaders.find((leader) => leader.id === team.leader_id);
+                    return <tr key={team.id}>
+                      <td><div className="team-cell"><span className="team-monogram">{(locale === "ar" ? team.name_ar : team.name_en).charAt(0)}</span><strong>{locale === "ar" ? team.name_ar : team.name_en}</strong></div></td>
+                      <td>
+                        <div className="team-leader-assignment">
+                          <span>{assignedLeader?.full_name || (locale === "ar" ? "غير معيّن" : "Unassigned")}</span>
+                          {assignedLeader?.email && <small>{assignedLeader.email}{!assignedLeader.is_active ? ` · ${locale === "ar" ? "بانتظار التفعيل" : "Pending activation"}` : ""}</small>}
+                          <select
+                            aria-label={`${locale === "ar" ? "تعيين قائد لفريق" : "Assign leader to"} ${locale === "ar" ? team.name_ar : team.name_en}`}
+                            value={team.leader_id ?? ""}
+                            onChange={(event) => void assignTeamLeader(team.id, event.target.value)}
+                          >
+                            <option value="">{locale === "ar" ? "بدون قائد" : "Unassigned"}</option>
+                            {teamLeaders.map((leader) => {
+                              const assignedElsewhere = teams.some((otherTeam) => otherTeam.id !== team.id && otherTeam.leader_id === leader.id);
+                              return <option key={leader.id} value={leader.id} disabled={assignedElsewhere}>
+                                {leader.full_name || leader.email}{assignedElsewhere ? ` · ${locale === "ar" ? "مرتبط بفريق آخر" : "Assigned elsewhere"}` : ""}
+                              </option>;
+                            })}
+                          </select>
+                        </div>
+                      </td>
+                      <td><span className={`status-badge ${team.is_active ? "status-approved" : "status-rejected"}`}><span className="status-dot" />{team.is_active ? (locale === "ar" ? "نشط" : "Active") : (locale === "ar" ? "متوقف" : "Inactive")}</span></td>
+                      <td>{formatNumber(teamActivities.length, locale)}</td>
+                      <td>{formatNumber(teamActivities.filter((activity) => activity.status === "approved").length, locale)}</td>
+                    </tr>;
+                  })}</tbody>
+                </table></div>
+              )}
+            </section>
+          )}
 
           {view === "calendar" && <CalendarView month={calendarMonth} activities={visibleActivities} teams={teams} locale={locale} onMonthChange={setCalendarMonth} onSelect={setSelectedActivity} />}
 
-          {view === "reports" && <section className="panel report-placeholder"><div className="report-icon"><FileBarChart size={26} /></div><span className="eyebrow">{locale === "ar" ? "مركز التقارير" : "REPORT CENTER"}</span><h2>{t.monthlyReport}</h2><p>{t.reportsDescription}</p><div className="report-stats"><span><strong>{formatNumber(summary.approved, locale)}</strong>{t.approved}</span><span><strong>{formatNumber(summary.participants, locale)}</strong>{t.participants}</span><span><strong>{formatNumber(summary.thisMonth, locale)}</strong>{t.monthActivities}</span></div><span className="report-coming"><Sparkles size={15} />{locale === "ar" ? "التقارير تعتمد على البيانات المعتمدة فقط" : "Reports include approved database records"}</span></section>}
+          {isOperationsSection(view) && supabase && profile && (
+            <OperationsWorkspace
+              section={view}
+              supabase={supabase}
+              locale={locale}
+              profile={profile}
+              teams={teams}
+              leaderTeamId={leaderTeamId}
+              activities={activities}
+              onProfileUpdated={() => { void loadWorkspace(); }}
+            />
+          )}
 
           <footer className="content-footer"><span>{locale === "ar" ? "كلية الهندسة — جامعة المنصورة" : "Faculty of Engineering — Mansoura University"}</span><span>{locale === "ar" ? "منصة إدارة وتوثيق أنشطة الفرق الطلابية" : "Student teams activity management platform"}</span></footer>
         </div>

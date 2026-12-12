@@ -312,12 +312,14 @@ security definer
 set search_path = ''
 as $$
 begin
-  insert into public.profiles (id, full_name, email, role)
+  insert into public.profiles (id, full_name, email, phone, role, is_active)
   values (
     new.id,
     coalesce(new.raw_user_meta_data ->> 'full_name', ''),
     coalesce(lower(new.email), ''),
-    'team_leader'::public.user_role
+    nullif(new.raw_user_meta_data ->> 'phone', ''),
+    'team_leader'::public.user_role,
+    false
   )
   on conflict (id) do nothing;
   return new;

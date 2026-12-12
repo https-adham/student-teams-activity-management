@@ -150,6 +150,9 @@ textarea:focus-visible {
 .sidebar-nav {
   display: grid;
   gap: 5px;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
 }
 
 .nav-link {
@@ -201,7 +204,7 @@ textarea:focus-visible {
 
 .sidebar-spacer {
   flex: 1;
-  min-height: 34px;
+  min-height: 8px;
 }
 
 .sidebar-help {
@@ -1915,6 +1918,11 @@ textarea:focus-visible {
     #f6f8fc;
 }
 
+.auth-page {
+    overflow-x: hidden;
+    overflow-y: auto;
+}
+
 .auth-page::before,
 .setup-page::before {
   position: absolute;
@@ -2010,6 +2018,24 @@ textarea:focus-visible {
 .reset-link {
   display: flex;
   margin: 14px auto 0;
+}
+
+.auth-mode-toggle {
+  display: flex;
+  margin: 12px auto 0;
+  text-align: center;
+}
+
+.auth-signup-note {
+  margin: 0;
+  padding: 10px 12px;
+  border: 1px solid #e6edf8;
+  border-radius: 8px;
+  background: #f7f9fd;
+  color: #64748b;
+  font-size: 10px;
+  line-height: 1.7;
+  text-align: start;
 }
 
 .inline-message {
@@ -2630,6 +2656,278 @@ textarea:focus-visible {
   .report-stats span {
     min-width: min(100%, 130px);
     flex: 1;
+  }
+}
+
+.operations-workspace {
+  display: grid;
+  gap: 16px;
+}
+
+.operations-heading {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 16px;
+}
+
+.operations-heading h2,
+.operations-panel h3 {
+  margin: 0;
+  color: #233856;
+  font-size: 15px;
+}
+
+.operations-heading p,
+.operations-panel .panel-heading p {
+  margin: 5px 0 0;
+  color: #8995a8;
+  font-size: 10px;
+  line-height: 1.7;
+}
+
+.operations-team-select,
+.team-leader-assignment select {
+  display: grid;
+  min-width: min(230px, 100%);
+  gap: 6px;
+  color: #536179;
+  font-size: 10px;
+  font-weight: 650;
+}
+
+.operations-panel {
+  display: grid;
+  gap: 16px;
+  padding: 20px;
+}
+
+.operations-panel-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1.4fr) minmax(250px, 0.8fr);
+  gap: 16px;
+}
+
+.team-profile-card {
+  align-content: start;
+  background: linear-gradient(145deg, #fff, #f8faff);
+}
+
+.team-profile-card > strong {
+  color: #244c9a;
+  font-size: 19px;
+}
+
+.team-profile-card > p,
+.operations-empty {
+  margin: 0;
+  color: #7d899d;
+  font-size: 11px;
+  line-height: 1.8;
+}
+
+.operations-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.team-leader-assignment {
+  display: grid;
+  min-width: 170px;
+  gap: 4px;
+  white-space: normal;
+}
+
+.team-leader-assignment > span {
+  color: #34445d;
+  font-weight: 650;
+}
+
+.team-leader-assignment > small {
+  color: #8995a8;
+}
+
+.pending-leader-list {
+  display: grid;
+  gap: 8px;
+  margin: 0 18px 14px;
+  padding: 12px 14px;
+  border: 1px solid #f1e2c9;
+  border-radius: 8px;
+  background: #fffaf1;
+  color: #795b2a;
+  font-size: 10px;
+}
+
+.pending-leader-list > div {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 7px;
+}
+
+.pending-leader-list span {
+  padding: 5px 8px;
+  border: 1px solid #f0e2c8;
+  border-radius: 6px;
+  background: #fff;
+}
+
+.operations-room-list {
+  display: grid;
+  gap: 8px;
+}
+
+.operations-room-item,
+.operations-request-heading,
+.operations-request-meta {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.operations-room-item {
+  padding-top: 10px;
+  border-top: 1px solid #eef1f5;
+}
+
+.operations-room-item > div,
+.operations-request-heading > div {
+  display: grid;
+  gap: 4px;
+}
+
+.operations-room-item strong,
+.operations-request-heading strong {
+  color: #34445d;
+  font-size: 11px;
+}
+
+.operations-room-item span,
+.operations-request-heading span,
+.operations-request-meta {
+  color: #8995a8;
+  font-size: 10px;
+}
+
+.operations-request-list {
+  display: grid;
+  gap: 10px;
+}
+
+.operations-request {
+  display: grid;
+  gap: 10px;
+  padding: 14px;
+  border: 1px solid #edf0f5;
+  border-radius: 9px;
+  background: #fff;
+}
+
+.operations-request > p {
+  margin: 0;
+  color: #66748a;
+  font-size: 11px;
+  line-height: 1.7;
+}
+
+.operations-request-team {
+  color: #244c9a !important;
+  font-weight: 650;
+}
+
+.operations-request-meta {
+  justify-content: flex-start;
+  flex-wrap: wrap;
+}
+
+.operations-admin-comment {
+  padding: 9px 11px;
+  border-radius: 7px;
+  background: #f7f9fc;
+}
+
+.operations-admin-comment strong {
+  color: #41536e;
+}
+
+.operations-review {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 7px;
+  padding-top: 10px;
+  border-top: 1px solid #edf0f5;
+}
+
+.operations-review input {
+  min-width: min(220px, 100%);
+  min-height: 36px;
+  flex: 1;
+  padding: 8px 10px;
+  border: 1px solid #e1e6ee;
+  border-radius: 7px;
+  color: #334155;
+  font: inherit;
+}
+
+.operations-review .button {
+  min-height: 34px;
+  padding: 0 10px;
+}
+
+.operations-workspace .form-grid select,
+.operations-workspace .form-grid textarea,
+.operations-workspace .form-grid input,
+.operations-team-select select,
+.team-leader-assignment select {
+  width: 100%;
+  min-height: 38px;
+  padding: 8px 10px;
+  border: 1px solid #e1e6ee;
+  border-radius: 7px;
+  background: #fff;
+  color: #334155;
+  font: inherit;
+}
+
+.operations-workspace .form-grid textarea {
+  resize: vertical;
+}
+
+.operations-workspace .inline-message {
+  font-size: 11px;
+}
+
+.status-pending,
+.status-under_review {
+  background: #fff7e9;
+  color: #9a6a22;
+}
+
+.status-cancelled,
+.status-rejected {
+  background: #fff1f0;
+  color: #a84042;
+}
+
+.status-requires_modification {
+  background: #f4efff;
+  color: #7256a8;
+}
+
+@media (max-width: 760px) {
+  .operations-panel-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .operations-heading {
+    flex-direction: column;
+  }
+
+  .operations-team-select {
+    width: 100%;
   }
 }
 
